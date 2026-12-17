@@ -1,0 +1,10 @@
+/* Ace Events: single event page. Plain layout that inherits the theme's fonts and colours. */
+.ace-single-event__header { margin-bottom: 1.5rem; }
+.ace-single-event__date { font-weight: 600; margin: 0 0 .25rem; }
+.ace-single-event__place { margin: .25rem 0 0; display: flex; gap: .35rem; align-items: center; }
+.ace-single-event__place .dashicons { display: none; }
+.ace-single-event__grid { display: grid; gap: 2rem; }
+@media (min-width: 782px) { .ace-single-event__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.ace-single-event__details dl { margin: 0 0 1rem; }
+.ace-single-event__details dt { font-weight: 600; margin-top: .75rem; }
+.ace-single-event__details dd { margin: 0; }

@@ -1,0 +1,9 @@
+.ace-events-submit{max-width:40rem}
+.ace-events-submit__field{margin:0 0 1em}
+.ace-events-submit__field label{display:block;margin-bottom:.3em;font-weight:600}
+.ace-events-submit__field input,.ace-events-submit__field textarea{box-sizing:border-box;width:100%;max-width:100%;padding:.5em .6em;font:inherit;border:1px solid #8c8f94;border-radius:4px}
+.ace-events-submit__field input[type=date],.ace-events-submit__field input[type=time]{width:auto}
+.ace-events-submit button{padding:.6em 1.4em;font:inherit;cursor:pointer}
+.ace-events-submit__notice{padding:.75em 1em;border-left:4px solid;border-radius:2px}
+.ace-events-submit__notice.is-success{border-color:#00a32a;background:#edfaef}
+.ace-events-submit__notice.is-error{border-color:#d63638;background:#fcf0f1}

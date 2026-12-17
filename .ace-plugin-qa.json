@@ -1,0 +1,8 @@
+{
+  "functional": { "files": ["tests/functional.php"] },
+  "frontend": [
+    { "path": "/feeds/events.ics", "status": 200, "contains": ["BEGIN:VCALENDAR", "END:VCALENDAR"] },
+    { "path": "/feeds/event-999999.ics", "status": 404 },
+    { "path": "/wp-json/wp/v2/events", "status": 200 }
+  ]
+}

@@ -1,0 +1,7 @@
+.ace-events-map{margin:1.5em 0}
+.ace-events-map__canvas{width:100%;border-radius:6px;background:#e8ecef}
+.ace-events-map__status{margin:.5em 0 0;font-size:.9em}
+.ace-events-map__status:empty{display:none}
+.ace-events-map__popup strong{display:block;margin-bottom:.25em}
+.ace-events-map__popup ul{margin:.25em 0 0;padding-left:1.1em}
+.ace-events-map__popup li{margin:.2em 0}
