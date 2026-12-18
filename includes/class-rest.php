@@ -56,26 +56,26 @@ final class Rest {
 		$from = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ? $from : wp_date( 'Y-m-d' );
 		$meta = array(
 			'relation' => 'OR',
-			array( 'key' => 'start_date', 'value' => $from, 'compare' => '>=', 'type' => 'DATE' ),
-			array( 'key' => 'end_date', 'value' => $from, 'compare' => '>=', 'type' => 'DATE' ),
+			array( 'key' => 'ace_events_start_date', 'value' => $from, 'compare' => '>=', 'type' => 'DATE' ),
+			array( 'key' => 'ace_events_end_date', 'value' => $from, 'compare' => '>=', 'type' => 'DATE' ),
 		);
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $req['to'] ) ) {
-			$meta = array( 'relation' => 'AND', $meta, array( 'key' => 'start_date', 'value' => (string) $req['to'], 'compare' => '<=', 'type' => 'DATE' ) );
+			$meta = array( 'relation' => 'AND', $meta, array( 'key' => 'ace_events_start_date', 'value' => (string) $req['to'], 'compare' => '<=', 'type' => 'DATE' ) );
 		}
 		if ( $req['venue'] ) {
-			$meta = array( 'relation' => 'AND', $meta, array( 'key' => 'location_id', 'value' => (int) $req['venue'] ) );
+			$meta = array( 'relation' => 'AND', $meta, array( 'key' => 'ace_events_venue_id', 'value' => (int) $req['venue'] ) );
 		}
 		$args = array(
-			'post_type'      => 'events',
+			'post_type'      => 'ace_event',
 			'post_status'    => 'publish',
 			'posts_per_page' => (int) $req['per_page'],
 			'paged'          => (int) $req['page'],
-			'meta_query'     => array( 'ace_start' => array( 'key' => 'start_date', 'type' => 'DATE' ), $meta ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'meta_query'     => array( 'ace_start' => array( 'key' => 'ace_events_start_date', 'type' => 'DATE' ), $meta ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			'orderby'        => array( 'ace_start' => 'ASC', 'ID' => 'ASC' ),
 			'has_password'   => false,
 		);
 		$tax = array();
-		foreach ( array( 'category' => 'event_categories', 'area' => 'coverage_area' ) as $param => $taxonomy ) {
+		foreach ( array( 'category' => 'ace_event_category', 'area' => 'ace_event_area' ) as $param => $taxonomy ) {
 			if ( $req[ $param ] && taxonomy_exists( $taxonomy ) ) {
 				$tax[] = array( 'taxonomy' => $taxonomy, 'field' => 'slug', 'terms' => sanitize_title( (string) $req[ $param ] ) );
 			}
@@ -90,7 +90,7 @@ final class Rest {
 	}
 
 	public static function list_events( \WP_REST_Request $req ) {
-		if ( ! post_type_exists( 'events' ) ) {
+		if ( ! post_type_exists( 'ace_event' ) ) {
 			return new \WP_Error( 'ace_events_no_events', __( 'Events are not available.', 'ace-events' ), array( 'status' => 404 ) );
 		}
 		$q     = new \WP_Query( self::query_args( $req ) );
@@ -103,7 +103,7 @@ final class Rest {
 
 	public static function get_event( \WP_REST_Request $req ) {
 		$post = get_post( (int) $req['id'] );
-		if ( ! $post || 'events' !== $post->post_type || 'publish' !== $post->post_status || post_password_required( $post ) ) {
+		if ( ! $post || 'ace_event' !== $post->post_type || 'publish' !== $post->post_status || post_password_required( $post ) ) {
 			return new \WP_Error( 'ace_events_not_found', __( 'Event not found.', 'ace-events' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( self::item( $post ) );
@@ -114,17 +114,17 @@ final class Rest {
 		$post = get_post( $post );
 		$id   = $post->ID;
 		$m    = static function ( $key ) use ( $id ) {
-			return (string) get_post_meta( $id, $key, true );
+			return (string) get_post_meta( $id, 'ace_events_' . $key, true );
 		};
 		$venue = null;
-		$vid   = (int) get_post_meta( $id, 'location_id', true );
+		$vid   = (int) get_post_meta( $id, 'ace_events_venue_id', true );
 		$vpost = $vid ? get_post( $vid ) : null;
 		if ( $vpost && 'publish' === $vpost->post_status ) {
-			$geo   = get_post_meta( $vid, 'geo_location', true );
+			$geo   = get_post_meta( $vid, 'ace_events_geo', true );
 			$venue = array(
 				'id'      => $vid,
 				'name'    => get_the_title( $vpost ),
-				'address' => (string) get_post_meta( $vid, 'address', true ),
+				'address' => (string) get_post_meta( $vid, 'ace_events_address', true ),
 				'lat'     => is_array( $geo ) && isset( $geo['lat'] ) ? (float) $geo['lat'] : null,
 				'lng'     => is_array( $geo ) && isset( $geo['lng'] ) ? (float) $geo['lng'] : null,
 				'url'     => get_permalink( $vpost ),
@@ -152,10 +152,10 @@ final class Rest {
 			'end_date'   => $m( 'end_date' ),
 			'end_time'   => $m( 'end_time' ),
 			'status'     => $m( 'event_status' ),
-			'online'     => (bool) get_post_meta( $id, 'ace_is_online', true ),
+			'online'     => (bool) get_post_meta( $id, 'ace_events_online', true ),
 			'venue'      => $venue,
-			'categories' => $terms( 'event_categories' ),
-			'areas'      => $terms( 'coverage_area' ),
+			'categories' => $terms( 'ace_event_category' ),
+			'areas'      => $terms( 'ace_event_area' ),
 			'tickets'    => '' === $m( 'ticket_url' ) ? null : array( 'url' => $m( 'ticket_url' ), 'price_from' => $m( 'price_from' ) ),
 			'image'      => $image ? wp_get_attachment_image_url( $image, 'large' ) : null,
 			'modified'   => get_post_modified_time( 'c', true, $post ),

@@ -4,7 +4,8 @@
  * read-only events feed with the bundled Leaflet library. Map tiles come from
  * OpenStreetMap by default (see the readme's external services note).
  *
- * Use the `[ace_events_map]` shortcode or the `ace-events/map` block.
+ * Use the `[ace_events_venue_map]` shortcode or the `ace-events/map` block. `[ace_events_map]`
+ * still works where no other plugin has claimed that name.
  *
  * @package AceEvents
  */
@@ -32,7 +33,10 @@ final class Map {
 		wp_register_script( 'ace-events-leaflet', $vendor . 'leaflet.js', array(), '1.9.4', array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		wp_register_style( 'ace-events-map', ACE_EVENTS_URL . 'assets/map.css', array( 'ace-events-leaflet' ), ACE_EVENTS_VERSION );
 		wp_register_script( 'ace-events-map', ACE_EVENTS_URL . 'assets/map.js', array( 'ace-events-leaflet' ), ACE_EVENTS_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
-		add_shortcode( 'ace_events_map', array( __CLASS__, 'shortcode' ) );
+		add_shortcode( 'ace_events_venue_map', array( __CLASS__, 'shortcode' ) );
+		if ( ! shortcode_exists( 'ace_events_map' ) ) { // Earlier name; never take it from another plugin.
+			add_shortcode( 'ace_events_map', array( __CLASS__, 'shortcode' ) );
+		}
 		register_block_type(
 			'ace-events/map',
 			array(
@@ -52,7 +56,7 @@ final class Map {
 
 	/** @param array|string $atts Shortcode attributes. */
 	public static function shortcode( $atts = array() ): string {
-		return self::render( shortcode_atts( self::DEFAULTS, (array) $atts, 'ace_events_map' ) );
+		return self::render( shortcode_atts( self::DEFAULTS, (array) $atts, 'ace_events_venue_map' ) );
 	}
 
 	/** The feed address the map reads, or '' when there is none (the host deferred the feed and named no other). */

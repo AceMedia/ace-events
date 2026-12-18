@@ -70,18 +70,18 @@ final class Listings {
 		if ( function_exists( 'register_block_template' ) ) {
 			$content = '<!-- wp:template-part {"slug":"header","tagName":"header"} /--><!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} --><main class="wp-block-group"><!-- wp:query-title {"type":"archive"} /--><!-- wp:term-description /--><!-- wp:ace-events/list {"count":12} /--></main><!-- /wp:group --><!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->';
 			register_block_template(
-				'ace-events//archive-events',
+				'ace-events//archive-ace_event',
 				array(
 					'title'       => __( 'Events archive', 'ace-events' ),
 					'description' => __( 'Lists upcoming events. A theme template for the events archive takes precedence.', 'ace-events' ),
 					'content'     => $content,
 				)
 			);
-			foreach ( array( 'event_categories', 'coverage_area' ) as $tax ) {
+			foreach ( array( 'ace_event_category', 'ace_event_area' ) as $tax ) {
 				register_block_template(
 					'ace-events//taxonomy-' . $tax,
 					array(
-						'title'       => 'event_categories' === $tax ? __( 'Event category', 'ace-events' ) : __( 'Event area', 'ace-events' ),
+						'title'       => 'ace_event_category' === $tax ? __( 'Event category', 'ace-events' ) : __( 'Event area', 'ace-events' ),
 						'description' => __( 'Lists upcoming events in one term. A theme template takes precedence.', 'ace-events' ),
 						'content'     => $content,
 					)
@@ -97,8 +97,8 @@ final class Listings {
 
 	/** Taxonomies whose archives list upcoming events, paged, unless `when` says otherwise. */
 	public static function discovery_archive(): bool {
-		$taxes = (array) apply_filters( 'ace_events_list_discovery_taxonomies', array( 'event_categories', 'coverage_area' ) );
-		return is_post_type_archive( 'events' ) || ( $taxes && is_tax( $taxes ) );
+		$taxes = (array) apply_filters( 'ace_events_list_discovery_taxonomies', array( 'ace_event_category', 'ace_event_area' ) );
+		return is_post_type_archive( 'ace_event' ) || ( $taxes && is_tax( $taxes ) );
 	}
 
 	/**
@@ -173,25 +173,25 @@ final class Listings {
 		$atts  = $ctx['atts'];
 		$today = current_time( 'Y-m-d' );
 		$args  = array(
-			'post_type'      => 'events',
+			'post_type'      => 'ace_event',
 			'post_status'    => 'publish',
 			'posts_per_page' => (int) $atts['count'],
 			'paged'          => $ctx['paged'],
-			'meta_key'       => 'start_date', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- ordering by date.
+			'meta_key'       => 'ace_events_start_date', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- ordering by date.
 			'orderby'        => 'meta_value',
 			'order'          => 'DESC',
 		);
 		if ( 'upcoming' === $ctx['when'] ) {
-			$starts = array( 'key' => 'start_date', 'value' => $today, 'compare' => '>=' );
+			$starts = array( 'key' => 'ace_events_start_date', 'value' => $today, 'compare' => '>=' );
 			// Ordered by start date, so anything already running leads the list.
 			$args['meta_query'][] = filter_var( $atts['ongoing'], FILTER_VALIDATE_BOOLEAN )
-				? array( 'relation' => 'OR', $starts, array( 'key' => 'end_date', 'value' => $today, 'compare' => '>=' ) )
+				? array( 'relation' => 'OR', $starts, array( 'key' => 'ace_events_end_date', 'value' => $today, 'compare' => '>=' ) )
 				: $starts;
 			$args['order'] = 'ASC';
 		} elseif ( 'past' === $ctx['when'] ) {
-			$args['meta_query'][] = array( 'key' => 'start_date', 'value' => $today, 'compare' => '<' );
+			$args['meta_query'][] = array( 'key' => 'ace_events_start_date', 'value' => $today, 'compare' => '<' );
 			if ( absint( $atts['since'] ) ) {
-				$args['meta_query'][] = array( 'key' => 'start_date', 'value' => gmdate( 'Y-m-d', current_time( 'timestamp' ) - absint( $atts['since'] ) * DAY_IN_SECONDS ), 'compare' => '>=' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- local days back.
+				$args['meta_query'][] = array( 'key' => 'ace_events_start_date', 'value' => gmdate( 'Y-m-d', current_time( 'timestamp' ) - absint( $atts['since'] ) * DAY_IN_SECONDS ), 'compare' => '>=' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- local days back.
 			}
 		}
 		$args = (array) apply_filters( 'ace_events_list_scope_args', $args, $ctx );
@@ -213,24 +213,24 @@ final class Listings {
 			$from = '';
 		}
 		if ( $cat ) {
-			$tax[] = array( 'taxonomy' => 'event_categories', 'field' => 'slug', 'terms' => $cat );
+			$tax[] = array( 'taxonomy' => 'ace_event_category', 'field' => 'slug', 'terms' => $cat );
 		}
 		if ( $area ) {
-			$tax[] = array( 'taxonomy' => 'coverage_area', 'field' => 'slug', 'terms' => $area );
+			$tax[] = array( 'taxonomy' => 'ace_event_area', 'field' => 'slug', 'terms' => $area );
 		}
 		$tax = (array) apply_filters( 'ace_events_list_url_tax', $tax, $ctx );
 		if ( $tax ) {
 			$args['tax_query'] = $tax; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		}
 		if ( $from ) {
-			$args['meta_query'][] = array( 'key' => 'start_date', 'value' => $from, 'compare' => '>=' );
+			$args['meta_query'][] = array( 'key' => 'ace_events_start_date', 'value' => $from, 'compare' => '>=' );
 		}
 		$args = (array) apply_filters( 'ace_events_list_url_meta', $args, $ctx );
 
 		list( $pf, $pt ) = self::window( (string) $atts['period'] );
 		if ( $pf ) {
-			$args['meta_query'][] = array( 'key' => 'start_date', 'value' => $pf, 'compare' => '>=' );
-			$args['meta_query'][] = array( 'key' => 'start_date', 'value' => $pt, 'compare' => '<=' );
+			$args['meta_query'][] = array( 'key' => 'ace_events_start_date', 'value' => $pf, 'compare' => '>=' );
+			$args['meta_query'][] = array( 'key' => 'ace_events_start_date', 'value' => $pt, 'compare' => '<=' );
 			$args['order']        = 'ASC';
 		}
 		return (array) apply_filters( 'ace_events_list_query_args', $args, $ctx );
@@ -274,8 +274,8 @@ final class Listings {
 			if ( is_wp_error( $url ) ) {
 				$url = '';
 			}
-		} elseif ( is_post_type_archive( 'events' ) ) {
-			$url = get_post_type_archive_link( 'events' );
+		} elseif ( is_post_type_archive( 'ace_event' ) ) {
+			$url = get_post_type_archive_link( 'ace_event' );
 		} elseif ( is_page() ) {
 			$url = get_permalink( get_queried_object_id() );
 		}
@@ -352,7 +352,7 @@ final class Listings {
 			'heading'       => '',
 			'intro'         => $atts['intro'] ? '<p class="ace-grid-intro">' . esc_html( $atts['intro'] ) . '</p>' : '',
 			'before_list'   => '',
-			'schema'        => $schema ? '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' : '',
+			'schema'        => $schema ? wp_get_inline_script_tag( (string) wp_json_encode( $schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), array( 'type' => 'application/ld+json' ) ) : '',
 			'archive_open'  => '<div class="ace-archive" data-pt="events"' . ( $ctx['marker'] || $ctx['when'] ? ' data-when="' . esc_attr( $ctx['marker'] ? $ctx['marker'] : $ctx['when'] ) . '"' : '' ) . ' aria-busy="false">',
 			'grid'          => '',
 			'pagination'    => '',

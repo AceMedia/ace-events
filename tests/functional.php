@@ -13,42 +13,42 @@ $check = static function ( $ok, $label ) use ( &$fail ) {
 	}
 };
 
-foreach ( array( 'events', 'locations', 'businesses' ) as $type ) {
+foreach ( array( 'ace_event', 'ace_venue', 'ace_organiser' ) as $type ) {
 	$check( post_type_exists( $type ) && get_post_type_object( $type )->show_in_rest, "post type $type in REST" );
 }
-foreach ( array( 'event_categories', 'coverage_area', 'performers', 'venue_type', 'business_categories' ) as $tax ) {
+foreach ( array( 'ace_event_category', 'ace_event_area', 'ace_performer', 'ace_venue_type', 'ace_organiser_category' ) as $tax ) {
 	$check( taxonomy_exists( $tax ), "taxonomy $tax" );
 }
-$check( 0 === (int) wp_count_terms( array( 'taxonomy' => 'coverage_area', 'hide_empty' => false ) ), 'no seeded areas' );
-$check( get_role( 'administrator' )->has_cap( 'edit_others_ace_listings' ), 'administrator can edit listings' );
+$check( 0 === (int) wp_count_terms( array( 'taxonomy' => 'ace_event_area', 'hide_empty' => false ) ), 'no seeded areas' );
+$check( get_role( 'administrator' )->has_cap( 'edit_others_ace_events_listings' ), 'administrator can edit listings' );
 
 wp_set_current_user( 1 );
-$venue = wp_insert_post( array( 'post_type' => 'locations', 'post_status' => 'publish', 'post_title' => 'The Hall' ) );
-update_post_meta( $venue, 'address', '1 High Street, Town' );
-$area  = wp_insert_term( 'Old Town', 'coverage_area' );
+$venue = wp_insert_post( array( 'post_type' => 'ace_venue', 'post_status' => 'publish', 'post_title' => 'The Hall' ) );
+update_post_meta( $venue, 'ace_events_address', '1 High Street, Town' );
+$area  = wp_insert_term( 'Old Town', 'ace_event_area' );
 $event = wp_insert_post( array(
-	'post_type'    => 'events',
+	'post_type'    => 'ace_event',
 	'post_status'  => 'publish',
 	'post_title'   => 'Folk night, with friends; all welcome',
 	'post_excerpt' => str_repeat( 'Long description é ', 10 ),
 	'meta_input'   => array(
-		'start_date' => wp_date( 'Y-m-d', strtotime( '+3 days' ) ),
-		'start_time' => '19:30',
-		'location_id' => $venue,
-		'ticket_url' => 'https://example.org/tickets',
+		'ace_events_start_date' => wp_date( 'Y-m-d', strtotime( '+3 days' ) ),
+		'ace_events_start_time' => '19:30',
+		'ace_events_venue_id' => $venue,
+		'ace_events_ticket_url' => 'https://example.org/tickets',
 	),
 ) );
-wp_set_object_terms( $event, array( $area['term_id'] ), 'coverage_area' );
-$past = wp_insert_post( array( 'post_type' => 'events', 'post_status' => 'publish', 'post_title' => 'Past', 'meta_input' => array( 'start_date' => '2020-01-01' ) ) );
+wp_set_object_terms( $event, array( $area['term_id'] ), 'ace_event_area' );
+$past = wp_insert_post( array( 'post_type' => 'ace_event', 'post_status' => 'publish', 'post_title' => 'Past', 'meta_input' => array( 'ace_events_start_date' => '2020-01-01' ) ) );
 
 $res  = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/events/' . $event ) );
 $data = $res->get_data();
-$check( 200 === $res->get_status() && 'https://example.org/tickets' === ( $data['meta']['ticket_url'] ?? '' ), 'REST exposes event meta' );
-$check( (int) ( $data['meta']['location_id'] ?? 0 ) === $venue, 'REST exposes location_id' );
+$check( 200 === $res->get_status() && 'https://example.org/tickets' === ( $data['meta']['ace_events_ticket_url'] ?? '' ), 'REST exposes event meta' );
+$check( (int) ( $data['meta']['ace_events_venue_id'] ?? 0 ) === $venue, 'REST exposes location_id' );
 
 $ids = AceEvents\Ical::upcoming_ids();
 $check( in_array( $event, $ids, true ) && ! in_array( $past, $ids, true ), 'upcoming excludes past events' );
-$area_ids = AceEvents\Ical::upcoming_ids( 'area', array( 'tax_query' => array( array( 'taxonomy' => 'coverage_area', 'field' => 'slug', 'terms' => 'old-town' ) ) ) );
+$area_ids = AceEvents\Ical::upcoming_ids( 'area', array( 'tax_query' => array( array( 'taxonomy' => 'ace_event_area', 'field' => 'slug', 'terms' => 'old-town' ) ) ) );
 $check( array( $event ) === $area_ids, 'area filter' );
 
 $ics = AceEvents\Ical::build( array( $event ), AceEvents\Ical::site_name() );
@@ -68,19 +68,19 @@ $check( is_array( $node ) && 'Event' === $node['@type'], 'schema Event node' );
 $check( (bool) preg_match( '/^\d{4}-\d{2}-\d{2}T19:30:00[+-]\d{2}:\d{2}$/', $node['startDate'] ?? '' ), 'schema start in site time zone' );
 $check( 'The Hall' === ( $node['location']['name'] ?? '' ) && '1 High Street, Town' === ( $node['location']['address']['streetAddress'] ?? '' ), 'schema venue place' );
 $check( 'https://example.org/tickets' === ( $node['offers']['url'] ?? '' ) && ! isset( $node['offers']['price'] ), 'schema offer without a price' );
-update_post_meta( $event, 'price_from', 'From £12.50' );
+update_post_meta( $event, 'ace_events_price_from', 'From £12.50' );
 $node = AceEvents\Schema::event_node( $event );
 $check( '12.50' === ( $node['offers']['price'] ?? '' ) && 'GBP' === ( $node['offers']['priceCurrency'] ?? '' ), 'schema price and currency' );
-update_post_meta( $event, 'event_status', 'cancelled' );
+update_post_meta( $event, 'ace_events_event_status', 'cancelled' );
 $node = AceEvents\Schema::event_node( $event );
 $check( 'https://schema.org/EventCancelled' === $node['eventStatus'] && ! isset( $node['offers'] ), 'schema cancelled event has no offer' );
-$undated = wp_insert_post( array( 'post_type' => 'events', 'post_status' => 'publish', 'post_title' => 'Date to be confirmed' ) );
+$undated = wp_insert_post( array( 'post_type' => 'ace_event', 'post_status' => 'publish', 'post_title' => 'Date to be confirmed' ) );
 $check( null === AceEvents\Schema::event_node( $undated ), 'schema skips events without a date' );
 wp_delete_post( $undated, true );
 $check( 'https://schema.org/EventScheduled' === AceEvents\Schema::status( $venue ), 'schema status default' );
-update_post_meta( $event, 'start_time', '22:00' );
-update_post_meta( $event, 'end_time', '02:00' );
-$check( AceEvents\Schema::end( $event ) > AceEvents\Schema::iso( get_post_meta( $event, 'start_date', true ), '22:00' ), 'schema overnight finish runs to the next day' );
+update_post_meta( $event, 'ace_events_start_time', '22:00' );
+update_post_meta( $event, 'ace_events_end_time', '02:00' );
+$check( AceEvents\Schema::end( $event ) > AceEvents\Schema::iso( get_post_meta( $event, 'ace_events_start_date', true ), '22:00' ), 'schema overnight finish runs to the next day' );
 ob_start();
 AceEvents\Schema::print_event();
 $check( '' === ob_get_clean(), 'no JSON-LD outside a single event page' );
@@ -147,10 +147,10 @@ $spy = static function ( $args, $name ) use ( &$args_seen ) {
 };
 add_filter( 'ace_events_post_type_args', $spy, 10, 2 );
 add_filter( 'ace_events_taxonomy_args', $spy, 10, 2 );
-AceEvents\Data_Model::register( array( 'performers', 'no_such_type', 'events' ) );
+AceEvents\Data_Model::register( array( 'ace_performer', 'no_such_type', 'ace_event' ) );
 remove_filter( 'ace_events_post_type_args', $spy, 10 );
 remove_filter( 'ace_events_taxonomy_args', $spy, 10 );
-$check( array( 'performers', 'events' ) === $args_seen, 'register() follows the order given' );
+$check( array( 'ace_performer', 'ace_event' ) === $args_seen, 'register() follows the order given' );
 
 // Event details panel in the block editor.
 require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
@@ -162,18 +162,18 @@ $editor_for = static function ( $type ) {
 	AceEvents\Editor::enqueue();
 	return wp_script_is( 'ace-events-editor', 'enqueued' ) ? (string) wp_scripts()->get_inline_script_data( 'ace-events-editor', 'before' ) : '';
 };
-$cfg = $editor_for( 'events' );
-$check( false !== strpos( $cfg, '"start_date"' ) && false !== strpos( $cfg, '"location_id"' ) && false !== strpos( $cfg, '"ticket_url"' ), 'details panel for events lists date, venue and tickets' );
-$check( false !== strpos( $editor_for( 'locations' ), '"geo_location"' ), 'details panel for venues has the map position' );
+$cfg = $editor_for( 'ace_event' );
+$check( false !== strpos( $cfg, '"ace_events_start_date"' ) && false !== strpos( $cfg, '"ace_events_venue_id"' ) && false !== strpos( $cfg, '"ace_events_ticket_url"' ), 'details panel for events lists date, venue and tickets' );
+$check( false !== strpos( $editor_for( 'ace_venue' ), '"ace_events_geo"' ), 'details panel for venues has the map position' );
 $check( '' === $editor_for( 'post' ), 'no details panel on ordinary posts' );
-$hide = static function ( $f ) { unset( $f['businesses'] ); return $f; };
+$hide = static function ( $f ) { unset( $f['ace_organiser'] ); return $f; };
 add_filter( 'ace_events_editor_fields', $hide );
-$check( '' === $editor_for( 'businesses' ), 'details panel fields can be removed' );
+$check( '' === $editor_for( 'ace_organiser' ), 'details panel fields can be removed' );
 remove_filter( 'ace_events_editor_fields', $hide );
 
 // Events map.
-$check( shortcode_exists( 'ace_events_map' ) && WP_Block_Type_Registry::get_instance()->is_registered( 'ace-events/map' ), 'map shortcode and block' );
-$mapped = do_shortcode( '[ace_events_map area="old-town" count="500" height="bogus"]' );
+$check( shortcode_exists( 'ace_events_venue_map' ) && shortcode_exists( 'ace_events_map' ) && WP_Block_Type_Registry::get_instance()->is_registered( 'ace-events/map' ), 'map shortcode and block' );
+$mapped = do_shortcode( '[ace_events_venue_map area="old-town" count="500" height="bogus"]' );
 preg_match( '/data-ace-events-map="([^"]+)"/', $mapped, $mm );
 $cfg = $mm ? json_decode( html_entity_decode( $mm[1], ENT_QUOTES ), true ) : array();
 $check( isset( $cfg['feed'] ) && false !== strpos( $cfg['feed'], 'ace-events/v1/events' ) && false !== strpos( $cfg['feed'], 'area=old-town' ) && false !== strpos( $cfg['feed'], 'per_page=50' ), 'map reads the feed with filters and a capped count' );
@@ -182,13 +182,13 @@ $check( wp_script_is( 'ace-events-map', 'enqueued' ) && wp_style_is( 'ace-events
 $check( 0 === strpos( $cfg['tiles'] ?? '', 'https://tile.openstreetmap.org/' ), 'map uses OpenStreetMap tiles by default' );
 $nofeed = static function () { return ''; };
 add_filter( 'ace_events_map_feed_url', $nofeed );
-$check( '' === do_shortcode( '[ace_events_map]' ), 'no map without a feed' );
+$check( '' === do_shortcode( '[ace_events_venue_map]' ), 'no map without a feed' );
 remove_filter( 'ace_events_map_feed_url', $nofeed );
 
 // Read-only events feed.
 $check( isset( rest_get_server()->get_routes()['/ace-events/v1/events'] ), 'feed route registered' );
-wp_set_object_terms( $event, array( $area['term_id'] ), 'coverage_area' );
-$draft = wp_insert_post( array( 'post_type' => 'events', 'post_status' => 'draft', 'post_title' => 'Hidden draft', 'meta_input' => array( 'start_date' => wp_date( 'Y-m-d', strtotime( '+2 days' ) ) ) ) );
+wp_set_object_terms( $event, array( $area['term_id'] ), 'ace_event_area' );
+$draft = wp_insert_post( array( 'post_type' => 'ace_event', 'post_status' => 'draft', 'post_title' => 'Hidden draft', 'meta_input' => array( 'ace_events_start_date' => wp_date( 'Y-m-d', strtotime( '+2 days' ) ) ) ) );
 wp_set_current_user( 0 );
 $res  = rest_do_request( new WP_REST_Request( 'GET', '/ace-events/v1/events' ) );
 $data = $res->get_data();
@@ -196,7 +196,7 @@ $ids  = wp_list_pluck( $data, 'id' );
 $check( 200 === $res->get_status() && in_array( $event, $ids, true ), 'feed lists the upcoming event' );
 $check( ! in_array( $past, $ids, true ) && ! in_array( $draft, $ids, true ), 'feed leaves out past and draft events' );
 $one = $data[ array_search( $event, $ids, true ) ];
-$check( get_post_meta( $event, 'start_time', true ) === $one['start_time'] && 'The Hall' === $one['venue']['name'] && 'https://example.org/tickets' === $one['tickets']['url'], 'feed item has time, venue and tickets' );
+$check( get_post_meta( $event, 'ace_events_start_time', true ) === $one['start_time'] && 'The Hall' === $one['venue']['name'] && 'https://example.org/tickets' === $one['tickets']['url'], 'feed item has time, venue and tickets' );
 $check( array( 'old-town' ) === wp_list_pluck( $one['areas'], 'slug' ), 'feed item has areas' );
 $check( isset( $res->get_headers()['X-WP-Total'] ), 'feed sends totals' );
 $r = new WP_REST_Request( 'GET', '/ace-events/v1/events' ); $r->set_param( 'area', 'no-such-area' );
@@ -239,8 +239,8 @@ $check( 'date' === AceEvents\Submit::process( $bad, $now ), 'past date refused' 
 $bad = $base; $bad['ace_events']['email'] = 'not an email';
 $check( 'email' === AceEvents\Submit::process( $bad, $now ), 'bad email refused' );
 $got = AceEvents\Submit::process( $base, $now );
-$check( is_int( $got ) && 'pending' === get_post_status( $got ) && 'events' === get_post_type( $got ), 'saved as a pending event' );
-$check( '10:00' === get_post_meta( $got, 'start_time', true ) && 'Allotments, Mill Lane' === get_post_meta( $got, 'address', true ), 'time and venue saved' );
+$check( is_int( $got ) && 'pending' === get_post_status( $got ) && 'ace_event' === get_post_type( $got ), 'saved as a pending event' );
+$check( '10:00' === get_post_meta( $got, 'ace_events_start_time', true ) && 'Allotments, Mill Lane' === get_post_meta( $got, 'ace_events_address', true ), 'time and venue saved' );
 $check( false === strpos( get_post_field( 'post_content', $got ), '<b>' ), 'description saved as plain text' );
 $check( 1 === count( $mails ) && false !== strpos( $mails[0]['subject'], 'Garden open day' ), 'reviewer emailed' );
 $ids = array( $got );
@@ -257,9 +257,21 @@ foreach ( $ids as $id ) {
 }
 wp_set_current_user( 1 );
 
+// JSON-LD must not let a title close its script tag.
+$nasty = wp_insert_post( array( 'post_type' => 'ace_event', 'post_status' => 'publish', 'post_title' => 'Gig </script><b id="x">', 'meta_input' => array( 'ace_events_start_date' => wp_date( 'Y-m-d', strtotime( '+4 days' ) ) ) ) );
+$listed = do_shortcode( '[ace_events_list]' );
+$check( false !== strpos( $listed, 'application/ld+json' ) && false === strpos( $listed, '</script><b id="x">' ), 'listing JSON-LD escapes a closing script tag' );
+ob_start();
+$GLOBALS['wp_query'] = new WP_Query( array( 'p' => $nasty, 'post_type' => 'ace_event' ) );
+$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+AceEvents\Schema::print_event();
+$head = ob_get_clean();
+$check( false !== strpos( $head, 'application/ld+json' ) && false === strpos( $head, '</script><b' ), 'event JSON-LD escapes a closing script tag' );
+wp_delete_post( $nasty, true );
+
 wp_delete_post( $event, true );
 wp_delete_post( $past, true );
 wp_delete_post( $venue, true );
-wp_delete_term( $area['term_id'], 'coverage_area' );
+wp_delete_term( $area['term_id'], 'ace_event_area' );
 
 echo $fail ? "$fail FAIL\n" : "all passed\n";

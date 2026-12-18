@@ -45,11 +45,11 @@ final class Single {
 		);
 		if ( function_exists( 'register_block_template' ) ) {
 			register_block_template(
-				'ace-events//single-events',
+				'ace-events//single-ace_event',
 				array(
 					'title'       => __( 'Single event', 'ace-events' ),
 					'description' => __( 'Shows one event. A theme template for single events takes precedence.', 'ace-events' ),
-					'post_types'  => array( 'events' ),
+					'post_types'  => array( 'ace_event' ),
 					'content'     => '<!-- wp:template-part {"slug":"header","tagName":"header"} /--><!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} --><main class="wp-block-group"><!-- wp:ace-events/single /--></main><!-- /wp:group --><!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->',
 				)
 			);
@@ -67,7 +67,7 @@ final class Single {
 	 */
 	public static function render( int $id = 0 ): string {
 		if ( ! $id ) {
-			if ( ! is_singular( 'events' ) ) {
+			if ( ! is_singular( 'ace_event' ) ) {
 				return '';
 			}
 			$id = (int) get_queried_object_id();
@@ -122,24 +122,24 @@ final class Single {
 
 	/** "Date · time" in the site's formats, with the finish time when there is one. */
 	public static function date_text( int $id ): string {
-		$date = (string) get_post_meta( $id, 'start_date', true );
-		$time = (string) get_post_meta( $id, 'start_time', true );
+		$date = (string) get_post_meta( $id, 'ace_events_start_date', true );
+		$time = (string) get_post_meta( $id, 'ace_events_start_time', true );
 		if ( '' === $date ) {
 			return '';
 		}
 		$ts   = strtotime( trim( $date . ' ' . $time ) );
 		$text = $ts ? date_i18n( get_option( 'date_format' ) . ( $time ? ' · ' . get_option( 'time_format' ) : '' ), $ts ) : $date;
-		$end  = trim( (string) get_post_meta( $id, 'end_time', true ) );
+		$end  = trim( (string) get_post_meta( $id, 'ace_events_end_time', true ) );
 		return '' !== $end ? $text . ' - ' . $end : $text;
 	}
 
 	/** The linked venue's name, else the event's own address. */
 	public static function place_text( int $id ): string {
-		$loc = (int) get_post_meta( $id, 'location_id', true );
+		$loc = (int) get_post_meta( $id, 'ace_events_venue_id', true );
 		if ( $loc && 'publish' === get_post_status( $loc ) ) {
 			return html_entity_decode( get_the_title( $loc ), ENT_QUOTES, 'UTF-8' );
 		}
-		return trim( (string) get_post_meta( $id, 'address', true ) );
+		return trim( (string) get_post_meta( $id, 'ace_events_address', true ) );
 	}
 
 	/** Default details column: when, where, price, tickets and calendar links. */
@@ -147,12 +147,12 @@ final class Single {
 		$rows  = array();
 		$when  = self::date_text( $id );
 		$place = self::place_text( $id );
-		$price = trim( (string) get_post_meta( $id, 'price_from', true ) );
+		$price = trim( (string) get_post_meta( $id, 'ace_events_price_from', true ) );
 		if ( '' !== $when ) {
 			$rows[] = array( __( 'When', 'ace-events' ), esc_html( $when ) );
 		}
 		if ( '' !== $place ) {
-			$loc   = (int) get_post_meta( $id, 'location_id', true );
+			$loc   = (int) get_post_meta( $id, 'ace_events_venue_id', true );
 			$text  = esc_html( $place );
 			$rows[] = array( __( 'Where', 'ace-events' ), $loc && 'publish' === get_post_status( $loc ) ? '<a href="' . esc_url( get_permalink( $loc ) ) . '">' . $text . '</a>' : $text );
 		}
@@ -164,7 +164,7 @@ final class Single {
 			$out .= '<dt>' . esc_html( $row[0] ) . '</dt><dd>' . $row[1] . '</dd>';
 		}
 		$out .= '</dl>';
-		$tickets = (string) get_post_meta( $id, 'ticket_url', true );
+		$tickets = (string) get_post_meta( $id, 'ace_events_ticket_url', true );
 		if ( '' !== $tickets ) {
 			$out .= '<p><a class="ace-single-event__tickets wp-element-button" href="' . esc_url( $tickets ) . '" rel="noopener">' . esc_html__( 'Tickets and information', 'ace-events' ) . '</a></p>';
 		}

@@ -1,0 +1,34 @@
+{
+ "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+ "landingPage": "/",
+ "preferredVersions": {
+  "php": "8.3",
+  "wp": "latest"
+ },
+ "steps": [
+  {
+   "step": "login"
+  },
+  {
+   "step": "installPlugin",
+   "pluginData": {
+    "resource": "wordpress.org/plugins",
+    "slug": "ace-events"
+   },
+   "options": {
+    "activate": true
+   }
+  },
+  {
+   "step": "setSiteOptions",
+   "options": {
+    "blogname": "Ace Events preview",
+    "permalink_structure": "/%postname%/"
+   }
+  },
+  {
+   "step": "runPHP",
+   "code": "<?php\n/**\n * Sample venues and events for a Playground site: the directory's Live Preview and local tests.\n * Run after Ace Events is active. Safe to run twice: it only adds content to an empty site.\n *\n * @package AceEvents\n */\n\nrequire_once '/wordpress/wp-load.php';\n\nif ( get_posts( array( 'post_type' => 'ace_event', 'numberposts' => 1, 'post_status' => 'any' ) ) ) {\n\treturn;\n}\n$venues = array(\n\tarray( 'Riverside Hall', '12 Mill Lane', 53.3811, -1.4701 ),\n\tarray( 'The Old Library', '3 Church Street', 53.3830, -1.4650 ),\n\tarray( 'Park Bandstand', 'Endcliffe Park', 53.3680, -1.5050 ),\n);\n$ids = array();\nforeach ( $venues as $v ) {\n\t$id = wp_insert_post( array( 'post_type' => 'ace_venue', 'post_status' => 'publish', 'post_title' => $v[0] ) );\n\tupdate_post_meta( $id, 'ace_events_address', $v[1] );\n\tupdate_post_meta( $id, 'ace_events_geo', array( 'lat' => $v[2], 'lng' => $v[3] ) );\n\t$ids[] = $id;\n}\n$events = array(\n\tarray( 'Folk night', 2, '19:30', 0, 'Free' ),\n\tarray( 'Book swap', 4, '11:00', 1, '' ),\n\tarray( 'Brass band in the park', 6, '14:00', 2, 'Free' ),\n\tarray( 'Quiz night', 9, '20:00', 0, 'From \u00a33' ),\n\tarray( 'Poetry open mic', 12, '19:00', 1, '\u00a32 on the door' ),\n);\nforeach ( $events as $e ) {\n\twp_insert_post( array(\n\t\t'post_type'    => 'ace_event',\n\t\t'post_status'  => 'publish',\n\t\t'post_title'   => $e[0],\n\t\t'post_content' => 'A sample event added by the Ace Events preview.',\n\t\t'meta_input'   => array(\n\t\t\t'ace_events_start_date' => wp_date( 'Y-m-d', strtotime( '+' . $e[1] . ' days' ) ),\n\t\t\t'ace_events_start_time' => $e[2],\n\t\t\t'ace_events_venue_id'   => $ids[ $e[3] ],\n\t\t\t'ace_events_price_from' => $e[4],\n\t\t),\n\t) );\n}\n$page = wp_insert_post( array(\n\t'post_type'    => 'page',\n\t'post_status'  => 'publish',\n\t'post_title'   => 'What\u2019s on',\n\t'post_name'    => 'whats-on',\n\t'post_content' => \"<!-- wp:shortcode -->[ace_events_venue_map]<!-- /wp:shortcode -->\\n<!-- wp:shortcode -->[ace_events_list]<!-- /wp:shortcode -->\\n<!-- wp:shortcode -->[ace_events_submit]<!-- /wp:shortcode -->\",\n) );\nupdate_option( 'show_on_front', 'page' );\nupdate_option( 'page_on_front', $page );\nflush_rewrite_rules();\n"
+  }
+ ]
+}

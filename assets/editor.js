@@ -11,7 +11,7 @@
 
 	function VenuePicker( props ) {
 		var venues = useSelect( function ( select ) {
-			return select( 'core' ).getEntityRecords( 'postType', 'locations', { per_page: 100, orderby: 'title', order: 'asc', status: 'publish', _fields: 'id,title' } );
+			return select( 'core' ).getEntityRecords( 'postType', 'ace_venue', { per_page: 100, orderby: 'title', order: 'asc', status: 'publish', _fields: 'id,title' } );
 		}, [] );
 		var options = [ { value: '0', label: config.none } ].concat( ( venues || [] ).map( function ( v ) {
 			return { value: String( v.id ), label: v.title && v.title.rendered ? v.title.rendered.replace( /<[^>]*>/g, '' ) : '#' + v.id };

@@ -26,7 +26,7 @@ final class Schema {
 	public static function print_event(): void {
 		$node = self::event_node();
 		if ( $node ) {
-			echo "\n<script type=\"application/ld+json\">" . wp_json_encode( array( '@context' => 'https://schema.org' ) + $node ) . "</script>\n";
+			echo wp_get_inline_script_tag( (string) wp_json_encode( array( '@context' => 'https://schema.org' ) + $node, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ), array( 'type' => 'application/ld+json' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with <, > and & hex-escaped, inside a core-built tag.
 		}
 	}
 
@@ -37,7 +37,7 @@ final class Schema {
 	 */
 	public static function event_node( $id = 0 ): ?array {
 		if ( ! is_int( $id ) || ! $id ) {
-			if ( ! is_singular( 'events' ) ) {
+			if ( ! is_singular( 'ace_event' ) ) {
 				return null;
 			}
 			$id = (int) get_queried_object_id();
@@ -45,7 +45,7 @@ final class Schema {
 		if ( ! $id || 'publish' !== get_post_status( $id ) || post_password_required( $id ) ) {
 			return null;
 		}
-		$start = self::iso( get_post_meta( $id, 'start_date', true ), get_post_meta( $id, 'start_time', true ) );
+		$start = self::iso( get_post_meta( $id, 'ace_events_start_date', true ), get_post_meta( $id, 'ace_events_start_time', true ) );
 		if ( ! $start ) {
 			return null; // An event with no date is not a valid Event.
 		}
@@ -75,9 +75,9 @@ final class Schema {
 			$data['performer'] = 1 === count( $performers ) ? $performers[0] : $performers;
 		}
 
-		if ( get_post_meta( $id, 'ace_is_online', true ) ) {
+		if ( get_post_meta( $id, 'ace_events_online', true ) ) {
 			$data['eventAttendanceMode'] = 'https://schema.org/OnlineEventAttendanceMode';
-			$vurl = (string) ( get_post_meta( $id, 'ticket_url', true ) ?: get_post_meta( $id, 'source_url', true ) ?: $url );
+			$vurl = (string) ( get_post_meta( $id, 'ace_events_ticket_url', true ) ?: get_post_meta( $id, 'ace_events_source_url', true ) ?: $url );
 			$data['location'] = array( '@type' => 'VirtualLocation', 'url' => esc_url_raw( $vurl ) );
 		} else {
 			$data['location'] = apply_filters( 'ace_events_schema_place', self::place( $id ), $id );
@@ -93,7 +93,7 @@ final class Schema {
 
 	/** Scheduled unless the event says otherwise: its status field, or a title that says so. */
 	public static function status( int $id ): string {
-		$flag  = strtolower( (string) get_post_meta( $id, 'event_status', true ) );
+		$flag  = strtolower( (string) get_post_meta( $id, 'ace_events_event_status', true ) );
 		$title = strtolower( (string) get_the_title( $id ) );
 		foreach ( array( 'cancelled' => '\bcancell?ed\b', 'postponed' => '\bpostponed\b', 'rescheduled' => '\brescheduled\b' ) as $word => $rx ) {
 			if ( $flag === $word || preg_match( '/' . $rx . '/', $title ) ) {
@@ -120,10 +120,10 @@ final class Schema {
 
 	/** End from explicit finish details; a timed finish before the start runs past midnight. */
 	public static function end( int $id ): string {
-		$ed = trim( (string) get_post_meta( $id, 'end_date', true ) );
-		$et = trim( (string) get_post_meta( $id, 'end_time', true ) );
-		$sd = trim( (string) get_post_meta( $id, 'start_date', true ) );
-		$st = trim( (string) get_post_meta( $id, 'start_time', true ) );
+		$ed = trim( (string) get_post_meta( $id, 'ace_events_end_date', true ) );
+		$et = trim( (string) get_post_meta( $id, 'ace_events_end_time', true ) );
+		$sd = trim( (string) get_post_meta( $id, 'ace_events_start_date', true ) );
+		$st = trim( (string) get_post_meta( $id, 'ace_events_start_time', true ) );
 		if ( '' !== $ed ) {
 			return self::iso( $ed, $et );
 		}
@@ -163,7 +163,7 @@ final class Schema {
 	public static function performers( int $id ): array {
 		$out   = array();
 		$seen  = array();
-		$terms = taxonomy_exists( 'performers' ) ? get_the_terms( $id, 'performers' ) : array();
+		$terms = taxonomy_exists( 'ace_performer' ) ? get_the_terms( $id, 'ace_performer' ) : array();
 		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
 			$name = self::text( $term->name );
 			if ( '' === $name || isset( $seen[ strtolower( $name ) ] ) ) {
@@ -178,23 +178,23 @@ final class Schema {
 
 	/** Place from the linked venue, the event's own address and its map position. */
 	public static function place( int $id ): ?array {
-		$loc  = (int) get_post_meta( $id, 'location_id', true );
-		$addr = trim( (string) get_post_meta( $id, 'address', true ) );
+		$loc  = (int) get_post_meta( $id, 'ace_events_venue_id', true );
+		$addr = trim( (string) get_post_meta( $id, 'ace_events_address', true ) );
 		$name = '';
 		$geo  = null;
 		if ( $loc && 'publish' === get_post_status( $loc ) ) {
 			$name     = self::text( get_the_title( $loc ) );
-			$loc_addr = trim( (string) get_post_meta( $loc, 'address', true ) );
+			$loc_addr = trim( (string) get_post_meta( $loc, 'ace_events_address', true ) );
 			if ( '' === $addr || $addr === $loc_addr ) {
 				$addr = $loc_addr;
-				$geo  = get_post_meta( $loc, 'geo_location', true );
+				$geo  = get_post_meta( $loc, 'ace_events_geo', true );
 			}
 		}
 		if ( ! is_array( $geo ) ) {
-			$geo = get_post_meta( $id, 'geo_location', true );
+			$geo = get_post_meta( $id, 'ace_events_geo', true );
 		}
 		if ( '' === $name ) {
-			$name = self::text( (string) get_post_meta( $id, 'venue', true ) );
+			$name = self::text( (string) get_post_meta( $id, 'ace_events_venue', true ) );
 		}
 		if ( '' === $name && '' !== $addr ) {
 			$name = trim( (string) strtok( $addr, ',' ) );
@@ -211,7 +211,7 @@ final class Schema {
 
 	/** Price as a number string ('0' when free), or null when unknown. */
 	public static function price( int $id ): ?string {
-		$price  = trim( (string) get_post_meta( $id, 'price_from', true ) );
+		$price  = trim( (string) get_post_meta( $id, 'ace_events_price_from', true ) );
 		$amount = null;
 		if ( preg_match( '/^free(\s+entry)?$/iu', $price ) ) {
 			$amount = '0';
@@ -225,13 +225,13 @@ final class Schema {
 
 	/** Offer from the ticket link and price; none once the event is over or cancelled. */
 	public static function offer( int $id ): ?array {
-		$url    = trim( (string) get_post_meta( $id, 'ticket_url', true ) );
-		$text   = trim( (string) get_post_meta( $id, 'price_from', true ) );
+		$url    = trim( (string) get_post_meta( $id, 'ace_events_ticket_url', true ) );
+		$text   = trim( (string) get_post_meta( $id, 'ace_events_price_from', true ) );
 		$amount = self::price( $id );
 		if ( '' === $url && null === $amount ) {
 			return null;
 		}
-		$last = self::end( $id ) ?: self::iso( get_post_meta( $id, 'start_date', true ), '23:59' );
+		$last = self::end( $id ) ?: self::iso( get_post_meta( $id, 'ace_events_start_date', true ), '23:59' );
 		if ( ( $last && strtotime( $last ) < time() ) || 'https://schema.org/EventCancelled' === self::status( $id ) ) {
 			return null;
 		}

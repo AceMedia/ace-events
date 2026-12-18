@@ -126,7 +126,7 @@ final class Ical {
 		}
 
 		if ( in_array( $kind, array( 'category', 'area', 'performer' ), true ) ) {
-			$tax  = array( 'category' => 'event_categories', 'area' => 'coverage_area', 'performer' => 'performers' )[ $kind ];
+			$tax  = array( 'category' => 'ace_event_category', 'area' => 'ace_event_area', 'performer' => 'ace_performer' )[ $kind ];
 			$slug = sanitize_title( (string) get_query_var( 'ace_ics_slug' ) );
 			$term = $slug ? get_term_by( 'slug', $slug, $tax ) : null;
 			if ( $term ) {
@@ -136,13 +136,13 @@ final class Ical {
 		} elseif ( 'venue' === $kind ) {
 			$pid  = (int) get_query_var( 'ace_ics_id' );
 			$type = $pid ? get_post_type( $pid ) : '';
-			if ( 'locations' === $type ) {
-				$ids = self::upcoming_ids( $kind, array( 'meta_query' => array( array( 'key' => 'location_id', 'value' => $pid, 'compare' => '=', 'type' => 'NUMERIC' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
-			} elseif ( 'businesses' === $type ) {
+			if ( 'ace_venue' === $type ) {
+				$ids = self::upcoming_ids( $kind, array( 'meta_query' => array( array( 'key' => 'ace_events_venue_id', 'value' => $pid, 'compare' => '=', 'type' => 'NUMERIC' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+			} elseif ( 'ace_organiser' === $type ) {
 				// business_ids is a serialised list of integers: match the ";i:<id>;" member.
-				$ids = self::upcoming_ids( $kind, array( 'meta_query' => array( array( 'key' => 'business_ids', 'value' => ':' . $pid . ';', 'compare' => 'LIKE' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$ids = self::upcoming_ids( $kind, array( 'meta_query' => array( array( 'key' => 'ace_events_organiser_ids', 'value' => ':' . $pid . ';', 'compare' => 'LIKE' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
 			}
-			if ( 'locations' === $type || 'businesses' === $type ) {
+			if ( 'ace_venue' === $type || 'ace_organiser' === $type ) {
 				$name = html_entity_decode( get_the_title( $pid ), ENT_QUOTES, 'UTF-8' ) . ' - ' . $site;
 			}
 		} else {
@@ -151,13 +151,13 @@ final class Ical {
 			$cat   = ! empty( $_GET['category'] ) ? sanitize_title( wp_unslash( $_GET['category'] ) ) : '';
 			$area  = ! empty( $_GET['area'] ) ? sanitize_title( wp_unslash( $_GET['area'] ) ) : '';
 			if ( $cat ) {
-				$extra['tax_query'][] = array( 'taxonomy' => 'event_categories', 'field' => 'slug', 'terms' => $cat ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$extra['tax_query'][] = array( 'taxonomy' => 'ace_event_category', 'field' => 'slug', 'terms' => $cat ); // phpcs:ignore WordPress.DB.SlowDBQuery
 			}
 			if ( $area ) {
-				$extra['tax_query'][] = array( 'taxonomy' => 'coverage_area', 'field' => 'slug', 'terms' => $area ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$extra['tax_query'][] = array( 'taxonomy' => 'ace_event_area', 'field' => 'slug', 'terms' => $area ); // phpcs:ignore WordPress.DB.SlowDBQuery
 			}
 			if ( ! empty( $_GET['venue'] ) ) {
-				$extra['meta_query'][] = array( 'key' => 'location_id', 'value' => absint( $_GET['venue'] ), 'compare' => '=', 'type' => 'NUMERIC' ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$extra['meta_query'][] = array( 'key' => 'ace_events_venue_id', 'value' => absint( $_GET['venue'] ), 'compare' => '=', 'type' => 'NUMERIC' ); // phpcs:ignore WordPress.DB.SlowDBQuery
 			}
 			// phpcs:enable
 			$ids = self::upcoming_ids( 'events', $extra );
@@ -173,7 +173,7 @@ final class Ical {
 
 	/** Only a published, unprotected event may be exported on its own. */
 	public static function is_exportable( int $id ): bool {
-		return $id > 0 && 'events' === get_post_type( $id ) && 'publish' === get_post_status( $id ) && ! post_password_required( $id );
+		return $id > 0 && 'ace_event' === get_post_type( $id ) && 'publish' === get_post_status( $id ) && ! post_password_required( $id );
 	}
 
 	/**
@@ -185,15 +185,15 @@ final class Ical {
 	 */
 	public static function upcoming_ids( string $kind = 'events', array $extra = array() ): array {
 		$args = array(
-			'post_type'      => 'events',
+			'post_type'      => 'ace_event',
 			'post_status'    => 'publish',
 			'posts_per_page' => self::LIMIT,
 			'fields'         => 'ids',
 			'no_found_rows'  => true,
-			'meta_key'       => 'start_date', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_key'       => 'ace_events_start_date', // phpcs:ignore WordPress.DB.SlowDBQuery
 			'orderby'        => 'meta_value',
 			'order'          => 'ASC',
-			'meta_query'     => array( array( 'key' => 'start_date', 'value' => current_time( 'Y-m-d' ), 'compare' => '>=', 'type' => 'DATE' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_query'     => array( array( 'key' => 'ace_events_start_date', 'value' => current_time( 'Y-m-d' ), 'compare' => '>=', 'type' => 'DATE' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
 		);
 		if ( ! empty( $extra['meta_query'] ) ) { // phpcs:ignore WordPress.DB.SlowDBQuery
 			$args['meta_query'] = array_merge( $args['meta_query'], $extra['meta_query'] ); // phpcs:ignore WordPress.DB.SlowDBQuery
@@ -222,13 +222,13 @@ final class Ical {
 		);
 		foreach ( $ids as $id ) {
 			$id   = (int) $id;
-			$date = (string) get_post_meta( $id, 'start_date', true );
+			$date = (string) get_post_meta( $id, 'ace_events_start_date', true );
 			if ( ! $date ) {
 				continue;
 			}
-			$st    = (string) get_post_meta( $id, 'start_time', true );
-			$ed    = (string) get_post_meta( $id, 'end_date', true ) ?: $date;
-			$et    = (string) get_post_meta( $id, 'end_time', true );
+			$st    = (string) get_post_meta( $id, 'ace_events_start_time', true );
+			$ed    = (string) get_post_meta( $id, 'ace_events_end_date', true ) ?: $date;
+			$et    = (string) get_post_meta( $id, 'ace_events_end_time', true );
 			$lines = array( 'BEGIN:VEVENT', 'UID:event-' . $id . '@' . $domain, 'DTSTAMP:' . $now );
 			try {
 				if ( $st ) {
@@ -250,7 +250,7 @@ final class Ical {
 			}
 			$url  = (string) get_permalink( $id );
 			$loc  = (string) apply_filters( 'ace_events_ical_location', self::location( $id ), $id );
-			$tkt  = (string) apply_filters( 'ace_events_ical_ticket_url', (string) get_post_meta( $id, 'ticket_url', true ), $id );
+			$tkt  = (string) apply_filters( 'ace_events_ical_ticket_url', (string) get_post_meta( $id, 'ace_events_ticket_url', true ), $id );
 			$desc = trim( wp_strip_all_tags( get_the_excerpt( $id ) ) );
 			if ( $decode ) {
 				$desc = html_entity_decode( $desc, ENT_QUOTES, 'UTF-8' );
@@ -282,7 +282,7 @@ final class Ical {
 
 	/** CONFIRMED, TENTATIVE (postponed) or CANCELLED, from event_status or a "cancelled" title. */
 	public static function status( int $id ): string {
-		$flag = strtolower( (string) get_post_meta( $id, 'event_status', true ) );
+		$flag = strtolower( (string) get_post_meta( $id, 'ace_events_event_status', true ) );
 		if ( 'cancelled' === $flag || 'canceled' === $flag || preg_match( '/\bcancell?ed\b/i', (string) get_the_title( $id ) ) ) {
 			return 'CANCELLED';
 		}
@@ -291,16 +291,16 @@ final class Ical {
 
 	/** "Online", or the venue name and address (without repeating a name the address holds). */
 	public static function location( int $id ): string {
-		if ( get_post_meta( $id, 'ace_is_online', true ) ) {
+		if ( get_post_meta( $id, 'ace_events_online', true ) ) {
 			return 'Online';
 		}
-		$venue = (string) get_post_meta( $id, 'venue', true );
-		$addr  = (string) get_post_meta( $id, 'address', true );
+		$venue = (string) get_post_meta( $id, 'ace_events_venue', true );
+		$addr  = (string) get_post_meta( $id, 'ace_events_address', true );
 		if ( '' === $venue && '' === $addr ) {
-			$place = (int) get_post_meta( $id, 'location_id', true );
+			$place = (int) get_post_meta( $id, 'ace_events_venue_id', true );
 			if ( $place ) {
 				$venue = html_entity_decode( get_the_title( $place ), ENT_QUOTES, 'UTF-8' );
-				$addr  = (string) get_post_meta( $place, 'address', true );
+				$addr  = (string) get_post_meta( $place, 'ace_events_address', true );
 			}
 		}
 		if ( $venue && false !== stripos( $addr, $venue ) ) {

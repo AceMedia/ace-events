@@ -1,8 +1,37 @@
 {
-  "functional": { "files": ["tests/functional.php"] },
+  "functional": {
+    "files": [
+      "tests/functional.php"
+    ]
+  },
   "frontend": [
-    { "path": "/feeds/events.ics", "status": 200, "contains": ["BEGIN:VCALENDAR", "END:VCALENDAR"] },
-    { "path": "/feeds/event-999999.ics", "status": 404 },
-    { "path": "/wp-json/wp/v2/events", "status": 200 }
+    {
+      "path": "/feeds/events.ics",
+      "status": 200,
+      "contains": [
+        "BEGIN:VCALENDAR",
+        "END:VCALENDAR"
+      ]
+    },
+    {
+      "path": "/feeds/event-999999.ics",
+      "status": 404
+    },
+    {
+      "path": "/wp-json/wp/v2/events",
+      "status": 200
+    },
+    {
+      "path": "/wp-json/ace-events/v1/events",
+      "status": 200
+    }
+  ],
+  "a11y": [
+    "/events/"
+  ],
+  "upgrade_from": [
+    {
+      "github_release": "AceMedia/ace-events"
+    }
   ]
 }

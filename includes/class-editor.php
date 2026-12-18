@@ -20,26 +20,26 @@ final class Editor {
 	/** Fields per post type: meta key => [ label, control ]. Controls: date, time, text, url, textarea, toggle, venue, status, geo. */
 	public static function fields(): array {
 		$fields = array(
-			'events'     => array(
-				'start_date'    => array( __( 'Start date', 'ace-events' ), 'date' ),
-				'start_time'    => array( __( 'Start time (empty for all day)', 'ace-events' ), 'time' ),
-				'end_date'      => array( __( 'End date', 'ace-events' ), 'date' ),
-				'end_time'      => array( __( 'End time', 'ace-events' ), 'time' ),
-				'location_id'   => array( __( 'Venue', 'ace-events' ), 'venue' ),
-				'venue'         => array( __( 'Venue name (when not listed)', 'ace-events' ), 'text' ),
-				'address'       => array( __( 'Address (when not listed)', 'ace-events' ), 'textarea' ),
-				'ace_is_online' => array( __( 'Online event', 'ace-events' ), 'toggle' ),
-				'ticket_url'    => array( __( 'Tickets web address', 'ace-events' ), 'url' ),
-				'price_from'    => array( __( 'Price (for example "From £5" or "Free")', 'ace-events' ), 'text' ),
-				'event_status'  => array( __( 'Status', 'ace-events' ), 'status' ),
+			'ace_event'     => array(
+				'ace_events_start_date'    => array( __( 'Start date', 'ace-events' ), 'date' ),
+				'ace_events_start_time'    => array( __( 'Start time (empty for all day)', 'ace-events' ), 'time' ),
+				'ace_events_end_date'      => array( __( 'End date', 'ace-events' ), 'date' ),
+				'ace_events_end_time'      => array( __( 'End time', 'ace-events' ), 'time' ),
+				'ace_events_venue_id'   => array( __( 'Venue', 'ace-events' ), 'venue' ),
+				'ace_events_venue'         => array( __( 'Venue name (when not listed)', 'ace-events' ), 'text' ),
+				'ace_events_address'       => array( __( 'Address (when not listed)', 'ace-events' ), 'textarea' ),
+				'ace_events_online' => array( __( 'Online event', 'ace-events' ), 'toggle' ),
+				'ace_events_ticket_url'    => array( __( 'Tickets web address', 'ace-events' ), 'url' ),
+				'ace_events_price_from'    => array( __( 'Price (for example "From £5" or "Free")', 'ace-events' ), 'text' ),
+				'ace_events_event_status'  => array( __( 'Status', 'ace-events' ), 'status' ),
 			),
-			'locations'  => array(
-				'address'      => array( __( 'Address', 'ace-events' ), 'textarea' ),
-				'geo_location' => array( __( 'Map position', 'ace-events' ), 'geo' ),
-				'website'      => array( __( 'Website', 'ace-events' ), 'url' ),
+			'ace_venue'  => array(
+				'ace_events_address'      => array( __( 'Address', 'ace-events' ), 'textarea' ),
+				'ace_events_geo' => array( __( 'Map position', 'ace-events' ), 'geo' ),
+				'ace_events_website'      => array( __( 'Website', 'ace-events' ), 'url' ),
 			),
-			'businesses' => array(
-				'website' => array( __( 'Website', 'ace-events' ), 'url' ),
+			'ace_organiser' => array(
+				'ace_events_website' => array( __( 'Website', 'ace-events' ), 'url' ),
 			),
 		);
 		return (array) apply_filters( 'ace_events_editor_fields', $fields );
@@ -73,7 +73,7 @@ final class Editor {
 			'ace-events-editor',
 			'window.aceEventsEditor = ' . wp_json_encode(
 				array(
-					'title'    => 'events' === $type ? __( 'Event details', 'ace-events' ) : __( 'Details', 'ace-events' ),
+					'title'    => 'ace_event' === $type ? __( 'Event details', 'ace-events' ) : __( 'Details', 'ace-events' ),
 					'fields'   => $fields,
 					'none'     => __( 'Not listed', 'ace-events' ),
 					'lat'      => __( 'Latitude', 'ace-events' ),

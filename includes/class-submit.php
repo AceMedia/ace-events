@@ -64,7 +64,7 @@ final class Submit {
 
 	/** The form, or a thank-you / error notice after a submission. */
 	public static function form(): string {
-		if ( ! post_type_exists( 'events' ) ) {
+		if ( ! post_type_exists( 'ace_event' ) ) {
 			return '';
 		}
 		// Read-only status flags set by our own redirect; nothing is changed.
@@ -112,7 +112,7 @@ final class Submit {
 	/** Handle a posted form, then redirect back to the page it came from. */
 	public static function handle(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in process().
-		if ( ! isset( $_POST['ace_events_action'] ) || self::ACTION !== $_POST['ace_events_action'] || ! post_type_exists( 'events' ) ) {
+		if ( ! isset( $_POST['ace_events_action'] ) || self::ACTION !== $_POST['ace_events_action'] || ! post_type_exists( 'ace_event' ) ) {
 			return;
 		}
 		$result = self::process( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -177,17 +177,17 @@ final class Submit {
 		set_transient( $key, $count + 1, HOUR_IN_SECONDS );
 
 		$postarr = array(
-			'post_type'    => 'events',
+			'post_type'    => 'ace_event',
 			'post_status'  => 'pending',
 			'post_title'   => $clean['title'] ?? '',
 			'post_content' => isset( $clean['description'] ) ? wpautop( esc_html( $clean['description'] ) ) : '',
 			'post_author'  => get_current_user_id(),
 			'meta_input'   => array_filter(
 				array(
-					'start_date'                 => $clean['start_date'],
-					'start_time'                 => $clean['start_time'] ?? '',
-					'address'                    => $clean['venue'] ?? '',
-					'ticket_url'                 => $clean['ticket_url'] ?? '',
+					'ace_events_start_date'                 => $clean['start_date'],
+					'ace_events_start_time'                 => $clean['start_time'] ?? '',
+					'ace_events_address'                    => $clean['venue'] ?? '',
+					'ace_events_ticket_url'                 => $clean['ticket_url'] ?? '',
 					'_ace_events_submitter'      => $clean['name'] ?? '',
 					'_ace_events_submitter_mail' => $clean['email'] ?? '',
 				),

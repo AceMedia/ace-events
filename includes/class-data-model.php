@@ -2,7 +2,8 @@
 /**
  * Data model: events, venues (locations) and organisers (businesses), their taxonomies and meta.
  *
- * Post type and taxonomy names are fixed so existing sites keep their data. Labels, rewrite
+ * Post types (ace_event, ace_venue, ace_organiser), taxonomies and meta keys carry the plugin's
+ * prefix. Public addresses keep plain words: /events/, /venues/, /organisers/ and the REST bases. Labels, rewrite
  * bases and any other registration arguments can be changed with the
  * `ace_events_post_type_args` and `ace_events_taxonomy_args` filters.
  *
@@ -16,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 final class Data_Model {
 
 	/** Capability type shared by every listing, so members can manage their own listings only. */
-	const CAP_TYPE = array( 'ace_listing', 'ace_listings' );
+	const CAP_TYPE = array( 'ace_events_listing', 'ace_events_listings' );
 
 	public static function init_types(): void {
 		$priority = (int) apply_filters( 'ace_events_init_priority', 5, 'model' );
@@ -38,21 +39,24 @@ final class Data_Model {
 			'map_meta_cap'    => true,
 		);
 		return array(
-			'events'     => $base + array(
+			'ace_event'     => $base + array(
 				'labels'      => self::labels( __( 'Events', 'ace-events' ), __( 'Event', 'ace-events' ) ),
 				'has_archive' => 'events',
+				'rest_base'   => 'events',
 				'rewrite'     => array( 'slug' => 'events', 'with_front' => false ),
 				'menu_icon'   => 'dashicons-calendar-alt',
 			),
-			'locations'  => $base + array(
+			'ace_venue'  => $base + array(
 				'labels'      => self::labels( __( 'Venues', 'ace-events' ), __( 'Venue', 'ace-events' ) ),
 				'has_archive' => 'venues',
+				'rest_base'   => 'venues',
 				'rewrite'     => array( 'slug' => 'venues', 'with_front' => false ),
 				'menu_icon'   => 'dashicons-location',
 			),
-			'businesses' => $base + array(
+			'ace_organiser' => $base + array(
 				'labels'      => self::labels( __( 'Organisers', 'ace-events' ), __( 'Organiser', 'ace-events' ) ),
 				'has_archive' => 'organisers',
+				'rest_base'   => 'organisers',
 				'rewrite'     => array( 'slug' => 'organisers', 'with_front' => false ),
 				'menu_icon'   => 'dashicons-groups',
 			),
@@ -61,29 +65,29 @@ final class Data_Model {
 
 	/** @return array<string,array> Taxonomy => [ object types, arguments ]. */
 	public static function taxonomies(): array {
-		$assign = array( 'assign_terms' => 'edit_ace_listings' );
+		$assign = array( 'assign_terms' => 'edit_ace_events_listings' );
 		return array(
-			'event_categories'    => array( array( 'events' ), array(
+			'ace_event_category'    => array( array( 'ace_event' ), array(
 				'labels'       => self::labels( __( 'Event categories', 'ace-events' ), __( 'Event category', 'ace-events' ) ),
 				'hierarchical' => true,
 				'capabilities' => $assign,
 				'rewrite'      => array( 'slug' => 'event-category', 'with_front' => false ),
 			) ),
-			'coverage_area'       => array( array( 'events', 'businesses', 'locations' ), array(
+			'ace_event_area'       => array( array( 'ace_event', 'ace_organiser', 'ace_venue' ), array(
 				'labels'       => self::labels( __( 'Areas', 'ace-events' ), __( 'Area', 'ace-events' ) ),
 				'hierarchical' => true,
 				'capabilities' => $assign,
 				'rewrite'      => array( 'slug' => 'area', 'with_front' => false ),
 			) ),
-			'performers'          => array( array( 'events' ), array(
+			'ace_performer'          => array( array( 'ace_event' ), array(
 				'labels'  => self::labels( __( 'Performers', 'ace-events' ), __( 'Performer', 'ace-events' ) ),
 				'rewrite' => array( 'slug' => 'performers', 'with_front' => false ),
 			) ),
-			'venue_type'          => array( array( 'locations', 'businesses' ), array(
+			'ace_venue_type'          => array( array( 'ace_venue', 'ace_organiser' ), array(
 				'labels'  => self::labels( __( 'Venue types', 'ace-events' ), __( 'Venue type', 'ace-events' ) ),
 				'rewrite' => array( 'slug' => 'venue-type', 'with_front' => false ),
 			) ),
-			'business_categories' => array( array( 'businesses' ), array(
+			'ace_organiser_category' => array( array( 'ace_organiser' ), array(
 				'labels'       => self::labels( __( 'Organiser categories', 'ace-events' ), __( 'Organiser category', 'ace-events' ) ),
 				'hierarchical' => true,
 				'rewrite'      => array( 'slug' => 'organiser-category', 'with_front' => false ),
@@ -124,31 +128,31 @@ final class Data_Model {
 	/** @return array<string,array<string,string>> Post type => meta key => type. */
 	public static function meta_keys(): array {
 		return array(
-			'events'     => array(
-				'start_date'      => 'string',  // Y-m-d, site time zone.
-				'start_time'      => 'string',  // H:i, empty for all-day.
-				'end_date'        => 'string',
-				'end_time'        => 'string',
-				'location_id'     => 'integer',
-				'venue'           => 'string',  // Free-text venue name when no location is linked.
-				'address'         => 'string',
-				'geo_location'    => 'geo',
-				'ace_is_online'   => 'boolean',
-				'business_ids'    => 'ids',
-				'ticket_url'      => 'url',
-				'ticket_provider' => 'string',
-				'price_from'      => 'string',
-				'event_status'    => 'string',  // '', cancelled, postponed, rescheduled, sold-out.
-				'source_url'      => 'url',
+			'ace_event'     => array(
+				'ace_events_start_date'      => 'string',  // Y-m-d, site time zone.
+				'ace_events_start_time'      => 'string',  // H:i, empty for all-day.
+				'ace_events_end_date'        => 'string',
+				'ace_events_end_time'        => 'string',
+				'ace_events_venue_id'     => 'integer',
+				'ace_events_venue'           => 'string',  // Free-text venue name when no location is linked.
+				'ace_events_address'         => 'string',
+				'ace_events_geo'    => 'geo',
+				'ace_events_online'   => 'boolean',
+				'ace_events_organiser_ids'    => 'ids',
+				'ace_events_ticket_url'      => 'url',
+				'ace_events_ticket_provider' => 'string',
+				'ace_events_price_from'      => 'string',
+				'ace_events_event_status'    => 'string',  // '', cancelled, postponed, rescheduled, sold-out.
+				'ace_events_source_url'      => 'url',
 			),
-			'locations'  => array(
-				'address'      => 'string',
-				'geo_location' => 'geo',
-				'website'      => 'url',
+			'ace_venue'  => array(
+				'ace_events_address'      => 'string',
+				'ace_events_geo' => 'geo',
+				'ace_events_website'      => 'url',
 			),
-			'businesses' => array(
-				'location_ids' => 'ids',
-				'website'      => 'url',
+			'ace_organiser' => array(
+				'ace_events_venue_ids' => 'ids',
+				'ace_events_website'      => 'url',
 			),
 		);
 	}
@@ -196,9 +200,9 @@ final class Data_Model {
 
 	/** Give administrators and editors every listing capability. Run on activation. */
 	public static function grant_caps(): void {
-		$caps = array( 'edit_ace_listings', 'edit_others_ace_listings', 'publish_ace_listings', 'read_private_ace_listings',
-			'delete_ace_listings', 'delete_others_ace_listings', 'delete_published_ace_listings', 'delete_private_ace_listings',
-			'edit_published_ace_listings', 'edit_private_ace_listings' );
+		$caps = array( 'edit_ace_events_listings', 'edit_others_ace_events_listings', 'publish_ace_events_listings', 'read_private_ace_events_listings',
+			'delete_ace_events_listings', 'delete_others_ace_events_listings', 'delete_published_ace_events_listings', 'delete_private_ace_events_listings',
+			'edit_published_ace_events_listings', 'edit_private_ace_events_listings' );
 		foreach ( array( 'administrator', 'editor' ) as $name ) {
 			$role = get_role( $name );
 			if ( $role ) {

@@ -1,10 +1,10 @@
 === Ace Events ===
-Contributors: acemedia
+Contributors: shanerounce
 Tags: events, calendar, venues, ical, community
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.12.2
+Stable tag: 0.13.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,9 +26,30 @@ over one at a time. Defer pieces with the `ace_events_defer` filter (an array of
 `ical`, `schema`, `single`, `list`, `submit`, `rest`, `map`, `editor`, or `true` for all) or the `ACE_EVENTS_DEFER` constant (`all` or a comma-separated list).
 Deferred pieces register nothing, and capabilities are only granted when Ace Events owns the model.
 
+== Installation ==
+
+1. Install from Plugins > Add New, or upload the ZIP there.
+2. Activate Ace Events. Events, Venues and Organisers appear in the admin menu.
+3. Add the Events list, Events map or Submit an event blocks to any page, or use the
+   `[ace_events_list]`, `[ace_events_venue_map]` and `[ace_events_submit]` shortcodes.
+
+== Frequently Asked Questions ==
+
+= What happens to my events if I uninstall the plugin? =
+
+They stay. Events, venues and organisers are your content, so uninstalling leaves the posts, terms
+and their details in the database. Reinstalling brings them straight back.
+
+= Which names does the plugin register? =
+
+Post types `ace_event`, `ace_venue` and `ace_organiser`; taxonomies `ace_event_category`,
+`ace_event_area`, `ace_performer`, `ace_venue_type` and `ace_organiser_category`; post meta keys
+starting `ace_events_`. Public addresses use plain words: `/events/`, `/venues/`, `/organisers/`,
+and the REST bases `/wp/v2/events`, `/wp/v2/venues` and `/wp/v2/organisers`.
+
 == External services ==
 
-The events map (`[ace_events_map]` or the `ace-events/map` block) shows map tiles from the OpenStreetMap
+The events map (`[ace_events_venue_map]` or the `ace-events/map` block) shows map tiles from the OpenStreetMap
 tile servers. Only pages with a map send the request: the visitor's browser asks tile.openstreetmap.org
 for the images covering the visible area, which shares the visitor's IP address and the map position
 with OpenStreetMap. No event data is sent. Tile usage policy: https://operations.osmfoundation.org/policies/tiles/
@@ -41,7 +62,21 @@ The map uses Leaflet 1.9.4 (https://leafletjs.com, BSD 2-Clause licence, `assets
 The bundled `leaflet.js` is the unchanged minified release; its readable source is published at
 https://github.com/Leaflet/Leaflet/tree/v1.9.4/src and in the `leaflet` npm package (`dist/leaflet-src.js`).
 
+== Upgrade Notice ==
+
+= 0.13.0 =
+Post type, taxonomy and meta names gained the plugin prefix. Content made with 0.12.x needs
+re-entering; 0.12.x was a preview release.
+
 == Changelog ==
+
+= 0.13.0 =
+* Every registered name now carries the plugin's prefix, ready for the plugin directory: post types
+  `ace_event`, `ace_venue` and `ace_organiser`, prefixed taxonomies, `ace_events_` meta keys and the
+  `ace_events_listing` capability type. Public addresses and REST bases are unchanged.
+* The map shortcode is now `[ace_events_venue_map]`. `[ace_events_map]` still works where no other
+  plugin uses that name.
+* JSON-LD is printed through core's script tag helper with tags hex-escaped, so no title can close it.
 
 = 0.12.2 =
 * First public release, on GitHub. No change to how the plugin works.
@@ -53,7 +88,7 @@ https://github.com/Leaflet/Leaflet/tree/v1.9.4/src and in the `leaflet` npm pack
 * Event details panel in the block editor: date, times, venue (picked from your venues, or typed in), address, online, tickets, price and status for events; address, map position and website for venues; website for organisers. Fields can be changed with `ace_events_editor_fields`, and a host can defer the `editor` piece.
 
 = 0.11.0 =
-* Events map: upcoming events pinned at their venues (events at one venue share a pin), as a block (`ace-events/map`) and a shortcode (`[ace_events_map]`), with category, area, count and height options. Reads the events feed in the browser, so it needs the `rest` piece or a feed named with `ace_events_map_feed_url`. Bundles Leaflet 1.9.4; tiles from OpenStreetMap by default, changeable with `ace_events_map_tiles`. Hosts can defer the `map` piece.
+* Events map: upcoming events pinned at their venues (events at one venue share a pin), as a block (`ace-events/map`) and a shortcode (`[ace_events_venue_map]`), with category, area, count and height options. Reads the events feed in the browser, so it needs the `rest` piece or a feed named with `ace_events_map_feed_url`. Bundles Leaflet 1.9.4; tiles from OpenStreetMap by default, changeable with `ace_events_map_tiles`. Hosts can defer the `map` piece.
 
 
 = 0.10.0 =
