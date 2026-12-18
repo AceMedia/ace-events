@@ -4,7 +4,7 @@ Tags: events, calendar, venues, ical, community
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.13.0
+Stable tag: 0.13.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,6 +62,14 @@ The map uses Leaflet 1.9.4 (https://leafletjs.com, BSD 2-Clause licence, `assets
 The bundled `leaflet.js` is the unchanged minified release; its readable source is published at
 https://github.com/Leaflet/Leaflet/tree/v1.9.4/src and in the `leaflet` npm package (`dist/leaflet-src.js`).
 
+== Screenshots ==
+
+1. The events list: upcoming events as cards, with dates, times and venues.
+2. The events map: one pin per venue, with the venue's upcoming events in its popup.
+3. A single event page, with when, where, price, tickets and an "Add to calendar" link.
+4. The Event details panel in the block editor: dates, times, venue, tickets, price and status.
+5. The public submission form. Events sent through it wait as pending posts for review.
+
 == Upgrade Notice ==
 
 = 0.13.0 =
@@ -69,6 +77,9 @@ Post type, taxonomy and meta names gained the plugin prefix. Content made with 0
 re-entering; 0.12.x was a preview release.
 
 == Changelog ==
+
+= 0.13.1 =
+* Readme: a Screenshots section to match the plugin directory images. No code changes.
 
 = 0.13.0 =
 * Every registered name now carries the plugin's prefix, ready for the plugin directory: post types
