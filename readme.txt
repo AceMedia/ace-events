@@ -4,7 +4,7 @@ Tags: events, calendar, venues, ical, community
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.13.2
+Stable tag: 0.14.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,11 +19,22 @@ exposes their details to the block editor and REST API, and publishes iCalendar 
 * `/feeds/event-<id>.ics`, `/feeds/category-<slug>.ics`, `/feeds/area-<slug>.ics`,
   `/feeds/performer-<slug>.ics`, `/feeds/venue-<id>.ics` (a venue or an organiser)
 
+= Coming from The Events Calendar? =
+
+Switch over for free. Install Ace Events, go to Tools > Import > The Events Calendar, and click
+the button. Your events, venues, organisers and event categories come across with their images,
+dates, times, prices, links, map pins and URLs. Nothing in The Events Calendar gets touched, so if
+you change your mind you just switch it back on.
+
+Once you're happy, turn The Events Calendar off. Old `/event/your-event/` links redirect to the new
+pages, so you keep your search rankings and nobody's bookmarks break. Prefer the command line?
+`wp ace-events import-tec` does the same job (add `--dry-run` to count first).
+
 = Running alongside existing events code =
 
 A site that already registers its own events can install Ace Events with no effect and hand pieces
 over one at a time. Defer pieces with the `ace_events_defer` filter (an array of `model`, `meta`,
-`ical`, `schema`, `single`, `list`, `submit`, `rest`, `map`, `editor`, or `true` for all) or the `ACE_EVENTS_DEFER` constant (`all` or a comma-separated list).
+`ical`, `schema`, `single`, `list`, `submit`, `rest`, `map`, `editor`, `import`, or `true` for all) or the `ACE_EVENTS_DEFER` constant (`all` or a comma-separated list).
 Deferred pieces register nothing, and capabilities are only granted when Ace Events owns the model.
 
 == Installation ==
@@ -46,6 +57,17 @@ Post types `ace_event`, `ace_venue` and `ace_organiser`; taxonomies `ace_event_c
 `ace_event_area`, `ace_performer`, `ace_venue_type` and `ace_organiser_category`; post meta keys
 starting `ace_events_`. Public addresses use plain words: `/events/`, `/venues/`, `/organisers/`,
 and the REST bases `/wp/v2/events`, `/wp/v2/venues` and `/wp/v2/organisers`.
+
+= Does the importer bring over recurring events, tickets and tags? =
+
+Recurring events come across as the separate dates that exist as posts on your site. Tickets and
+RSVPs belong to their own plugins, so they stay where they are, and so do post tags. Add anything
+extra with the `ace_events_imported_tec` action, which fires after each item with the new ID, the
+old ID and the old post type.
+
+= Can I run the importer more than once? =
+
+Yes. It remembers what it has already copied, so a second run only brings over anything new.
 
 == External services ==
 
@@ -72,11 +94,19 @@ https://github.com/Leaflet/Leaflet/tree/v1.9.4/src and in the `leaflet` npm pack
 
 == Upgrade Notice ==
 
+= 0.14.0 =
+New: switch over from The Events Calendar in one click, under Tools > Import.
+
 = 0.13.0 =
 Post type, taxonomy and meta names gained the plugin prefix. Content made with 0.12.x needs
 re-entering; 0.12.x was a preview release.
 
 == Changelog ==
+
+= 0.14.0 =
+* Importer from The Events Calendar (Tools > Import, or `wp ace-events import-tec`): events, venues, organisers and event categories, with images, times in the site's time zone, prices, links, coordinates and slugs. The original content is left alone, and running it again only copies what is new.
+* Old `/event/<slug>/` links redirect to the imported event once The Events Calendar is switched off.
+* New host piece, `import`, and the `ace_events_imported_tec` action.
 
 = 0.13.2 =
 * The event page shows the event's featured image above the title. Turn it off with the `ace_events_single_show_image` filter, or replace it through the `ace_events_single_cover` slot.

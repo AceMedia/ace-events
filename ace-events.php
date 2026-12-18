@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Ace Events
  * Description:       Community events for WordPress: events, venues and organisers, with submission, listings and calendar feeds.
- * Version:           0.13.2
+ * Version:           0.14.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            AceMedia
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACE_EVENTS_VERSION', '0.13.2' );
+define( 'ACE_EVENTS_VERSION', '0.14.0' );
 define( 'ACE_EVENTS_FILE', __FILE__ );
 define( 'ACE_EVENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACE_EVENTS_URL', plugin_dir_url( __FILE__ ) );
@@ -31,6 +31,7 @@ require_once ACE_EVENTS_DIR . 'includes/class-submit.php';
 require_once ACE_EVENTS_DIR . 'includes/class-rest.php';
 require_once ACE_EVENTS_DIR . 'includes/class-map.php';
 require_once ACE_EVENTS_DIR . 'includes/class-editor.php';
+require_once ACE_EVENTS_DIR . 'includes/class-import-tec.php';
 
 add_action( 'plugins_loaded', static function () {
 	if ( ! AceEvents\Host::defers( 'model' ) ) {
@@ -62,6 +63,9 @@ add_action( 'plugins_loaded', static function () {
 	}
 	if ( ! AceEvents\Host::defers( 'editor' ) ) {
 		AceEvents\Editor::init();
+	}
+	if ( ! AceEvents\Host::defers( 'import' ) ) {
+		AceEvents\Import_Tec::init();
 	}
 }, 20 );
 

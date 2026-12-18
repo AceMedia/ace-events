@@ -288,4 +288,32 @@ wp_delete_post( $past, true );
 wp_delete_post( $venue, true );
 wp_delete_term( $area['term_id'], 'ace_event_area' );
 
+// Importer from The Events Calendar, using rows shaped like that plugin's, with it absent.
+$tv = wp_insert_post( array( 'post_type' => 'tribe_venue', 'post_title' => 'Test Hall', 'post_status' => 'publish', 'meta_input' => array( '_VenueAddress' => '2 High Street', '_VenueCity' => 'Testford', '_VenueLat' => '51.5', '_VenueLng' => '-0.1' ) ) );
+$to = wp_insert_post( array( 'post_type' => 'tribe_organizer', 'post_title' => 'Test Crew', 'post_status' => 'publish', 'meta_input' => array( '_OrganizerWebsite' => 'https://example.org/crew' ) ) );
+$te = wp_insert_post( array( 'post_type' => 'tribe_events', 'post_title' => 'Imported gig', 'post_name' => 'imported-gig', 'post_status' => 'publish', 'meta_input' => array( '_EventStartDate' => '2031-04-10 14:00:00', '_EventStartDateUTC' => '2031-04-10 18:00:00', '_EventEndDate' => '2031-04-10 15:00:00', '_EventEndDateUTC' => '2031-04-10 19:00:00', '_EventTimezone' => 'America/New_York', '_EventVenueID' => $tv, '_EventCost' => '5', '_EventURL' => 'https://example.org/t' ) ) );
+add_post_meta( $te, '_EventOrganizerID', $to );
+$ta = wp_insert_post( array( 'post_type' => 'tribe_events', 'post_title' => 'Imported fair', 'post_status' => 'publish', 'meta_input' => array( '_EventAllDay' => 'yes', '_EventStartDate' => '2031-05-03 00:00:00', '_EventEndDate' => '2031-05-03 23:59:59' ) ) );
+$zone = get_option( 'timezone_string' );
+update_option( 'timezone_string', 'Europe/London' );
+$first  = AceEvents\Import_Tec::run();
+$second = AceEvents\Import_Tec::run();
+$imap = array_intersect_key( AceEvents\Import_Tec::map( 'tribe_events' ), array_flip( array( $te, $ta ) ) );
+$vmap = array_intersect_key( AceEvents\Import_Tec::map( 'tribe_venue' ), array( $tv => 1 ) );
+$omap = array_intersect_key( AceEvents\Import_Tec::map( 'tribe_organizer' ), array( $to => 1 ) );
+$check( 4 === count( $imap ) + count( $vmap ) + count( $omap ) && 0 === $first['left'] && 0 === $second['done'], 'importer copies each item once' );
+$gig  = $imap[ $te ] ?? 0;
+$check( '19:00' === get_post_meta( $gig, 'ace_events_start_time', true ) && '2031-04-10' === get_post_meta( $gig, 'ace_events_start_date', true ), 'importer moves times into the site zone' );
+$check( (int) get_post_meta( $gig, 'ace_events_venue_id', true ) === ( $vmap[ $tv ] ?? -1 ) && array( $omap[ $to ] ?? -1 ) === get_post_meta( $gig, 'ace_events_organiser_ids', true ), 'importer links venue and organiser' );
+$check( '5' === get_post_meta( $gig, 'ace_events_price_from', true ) && 'imported-gig' === get_post_field( 'post_name', $gig ), 'importer keeps price and slug' );
+$geo = get_post_meta( $vmap[ $tv ] ?? 0, 'ace_events_geo', true );
+$check( is_array( $geo ) && 51.5 === $geo['lat'], 'importer keeps venue coordinates' );
+$check( '' === get_post_meta( $imap[ $ta ] ?? 0, 'ace_events_start_time', true ) && '2031-05-03' === get_post_meta( $imap[ $ta ] ?? 0, 'ace_events_start_date', true ), 'importer keeps all-day events all day' );
+$check( 'tribe_events' === get_post_type( $te ) && '2031-04-10 14:00:00' === get_post_meta( $te, '_EventStartDate', true ), 'importer leaves the originals alone' );
+update_option( 'timezone_string', $zone );
+foreach ( array_merge( array_values( $imap ), array_values( $vmap ), array_values( $omap ), array( $te, $ta, $tv, $to ) ) as $gone ) {
+	wp_delete_post( $gone, true );
+}
+delete_option( 'ace_events_tec_skipped' );
+
 echo $fail ? "$fail FAIL\n" : "all passed\n";

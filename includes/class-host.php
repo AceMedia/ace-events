@@ -4,7 +4,7 @@
  * then hand pieces over one at a time.
  *
  * Pieces: 'model' (post types and taxonomies), 'meta' (registered meta), 'ical' (feeds), 'schema' (event JSON-LD),
- * 'single' (the single event page's block, template and styles), 'list' (listings), 'submit' (the public submission form), 'rest' (the read-only events feed), 'map' (the events map), 'editor' (the details panel in the block editor).
+ * 'single' (the single event page's block, template and styles), 'list' (listings), 'submit' (the public submission form), 'rest' (the read-only events feed), 'map' (the events map), 'editor' (the details panel in the block editor), 'import' (the importer from The Events Calendar).
  * A host defers pieces with the `ace_events_defer` filter (an array of piece names, or true for
  * all) or, before plugins load, the ACE_EVENTS_DEFER constant ('all' or a comma-separated list).
  * Deferred pieces register no hooks, routes, meta or capabilities.
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Host {
 
-	const PIECES = array( 'model', 'meta', 'ical', 'schema', 'single', 'list', 'submit', 'rest', 'map', 'editor' );
+	const PIECES = array( 'model', 'meta', 'ical', 'schema', 'single', 'list', 'submit', 'rest', 'map', 'editor', 'import' );
 
 	/** @return string[] Deferred piece names. */
 	public static function deferred(): array {
