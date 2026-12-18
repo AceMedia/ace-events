@@ -8,3 +8,5 @@
 .ace-single-event__details dl { margin: 0 0 1rem; }
 .ace-single-event__details dt { font-weight: 600; margin-top: .75rem; }
 .ace-single-event__details dd { margin: 0; }
+.ace-single-event__cover{margin:0 0 1.5rem}
+.ace-single-event__cover img{display:block;width:100%;height:auto;max-height:28rem;object-fit:cover;border-radius:.5rem}

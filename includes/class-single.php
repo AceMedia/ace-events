@@ -92,7 +92,20 @@ final class Single {
 		$header  = (string) apply_filters( 'ace_events_single_header_class', 'ace-single-event__header', $id );
 
 		$html  = '<article class="' . esc_attr( implode( ' ', $classes ) ) . '" data-event="' . (int) $id . '">';
-		$html .= $slot( 'cover' );
+		$cover = $slot( 'cover' );
+		if ( '' === $cover && has_post_thumbnail( $id ) && apply_filters( 'ace_events_single_show_image', true, $id ) ) {
+			$cover = '<figure class="ace-single-event__cover">' . get_the_post_thumbnail(
+				$id,
+				'large',
+				array(
+					'alt'           => '',
+					'loading'       => false,
+					'fetchpriority' => 'high',
+					'sizes'         => '(max-width: 1200px) 100vw, 1200px',
+				)
+			) . '</figure>';
+		}
+		$html .= $cover;
 		$html .= '<header class="' . esc_attr( $header ) . '">';
 		$html .= $slot( 'header_start' );
 		if ( '' !== $date ) {
@@ -130,7 +143,11 @@ final class Single {
 		$ts   = strtotime( trim( $date . ' ' . $time ) );
 		$text = $ts ? date_i18n( get_option( 'date_format' ) . ( $time ? ' · ' . get_option( 'time_format' ) : '' ), $ts ) : $date;
 		$end  = trim( (string) get_post_meta( $id, 'ace_events_end_time', true ) );
-		return '' !== $end ? $text . ' - ' . $end : $text;
+		if ( '' === $end ) {
+			return $text;
+		}
+		$end_ts = strtotime( $date . ' ' . $end );
+		return $text . ' - ' . ( $end_ts ? date_i18n( get_option( 'time_format' ), $end_ts ) : $end );
 	}
 
 	/** The linked venue's name, else the event's own address. */

@@ -97,6 +97,20 @@ add_filter( 'ace_events_single_story_end', $slotted );
 $check( false !== strpos( AceEvents\Single::render( $event ), '<p class="added">Added</p></div>' ), 'single page slot adds a section' );
 remove_filter( 'ace_events_single_story_end', $slotted );
 $check( '' === AceEvents\Single::render( 0 ), 'single page empty outside an event' );
+$check( false === strpos( AceEvents\Single::render( $event ), 'ace-single-event__cover' ), 'single page has no cover without an image' );
+update_post_meta( $event, 'ace_events_start_date', '2030-06-01' );
+update_post_meta( $event, 'ace_events_start_time', '19:30' );
+update_post_meta( $event, 'ace_events_end_time', '21:30' );
+$check( false !== strpos( AceEvents\Single::date_text( $event ), ' - ' . date_i18n( get_option( 'time_format' ), strtotime( '2030-06-01 21:30' ) ) ), 'end time uses the site time format' );
+$ace_img = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'Cover', 'post_status' => 'inherit' ), 'cover.png', $event );
+update_post_meta( $ace_img, '_wp_attached_file', 'cover.png' );
+set_post_thumbnail( $event, $ace_img );
+$check( false !== strpos( AceEvents\Single::render( $event ), '<figure class="ace-single-event__cover"><img' ), 'single page shows the featured image' );
+add_filter( 'ace_events_single_show_image', '__return_false' );
+$check( false === strpos( AceEvents\Single::render( $event ), 'ace-single-event__cover' ), 'featured image can be turned off' );
+remove_filter( 'ace_events_single_show_image', '__return_false' );
+delete_post_thumbnail( $event );
+wp_delete_attachment( $ace_img, true );
 $check( WP_Block_Type_Registry::get_instance()->is_registered( 'ace-events/single' ), 'single event block registered' );
 
 // Listings: upcoming and past scope, the ItemList, filters, the empty message, a card swap.

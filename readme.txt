@@ -4,7 +4,7 @@ Tags: events, calendar, venues, ical, community
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.13.1
+Stable tag: 0.13.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,10 @@ Post type, taxonomy and meta names gained the plugin prefix. Content made with 0
 re-entering; 0.12.x was a preview release.
 
 == Changelog ==
+
+= 0.13.2 =
+* The event page shows the event's featured image above the title. Turn it off with the `ace_events_single_show_image` filter, or replace it through the `ace_events_single_cover` slot.
+* The end time on the event page follows the site's time format, like the start time.
 
 = 0.13.1 =
 * Readme: a Screenshots section to match the plugin directory images. No code changes.
